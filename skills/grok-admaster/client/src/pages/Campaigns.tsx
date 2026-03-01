@@ -192,4 +192,13 @@ function Metric({
         cyan: 'text-cyber-cyan',
         lime: 'text-cyber-lime',
         blue: 'text-cyber-blue',
-        purple: 'text-cyber-purple
+        purple: 'text-cyber-purple',
+    };
+
+    return (
+        <div>
+            <div className="text-gray-400 text-xs mb-1">{label}</div>
+            <div className={`text-lg font-bold ${colorClasses[color]}`}>{value}</div>
+        </div>
+    );
+}

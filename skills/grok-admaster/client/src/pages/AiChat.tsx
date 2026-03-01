@@ -1,23 +1,47 @@
 import { useState, useRef, useEffect } from 'react';
 import { chatApi } from '../api/client';
+import { supabase } from '../lib/supabase';
 import type { ChatMessage } from '../types';
 
 export default function AiChat() {
-    const [messages, setMessages] = useState<ChatMessage[]>([
-        {
-            role: 'assistant',
-            content: 'Hello! I\'m Grok, your AI advertising assistant. How can I help optimize your campaigns today?',
-            timestamp: new Date().toISOString(),
-        }
-    ]);
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
+    const [historyLoaded, setHistoryLoaded] = useState(false);
     const [suggestions, setSuggestions] = useState<string[]>([
         'Analyze my ACOS performance',
         'Show top performing keywords',
         'Optimize budget allocation',
     ]);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+
+    // Load chat history from database
+    useEffect(() => {
+        const loadHistory = async () => {
+            const { data } = await supabase
+                .from('chat_messages')
+                .select('*')
+                .order('created_at', { ascending: true })
+                .limit(50);
+
+            if (data && data.length > 0) {
+                setMessages(data.map(msg => ({
+                    role: msg.sender === 'grok' ? 'assistant' as const : 'user' as const,
+                    content: msg.content,
+                    timestamp: msg.created_at || new Date().toISOString(),
+                })));
+            } else {
+                // Show welcome message if no history
+                setMessages([{
+                    role: 'assistant',
+                    content: "Hello! I'm Grok, your AI advertising assistant. How can I help optimize your campaigns today?",
+                    timestamp: new Date().toISOString(),
+                }]);
+            }
+            setHistoryLoaded(true);
+        };
+        loadHistory();
+    }, []);
 
     useEffect(() => {
         scrollToBottom();
@@ -74,6 +98,14 @@ export default function AiChat() {
             handleSend();
         }
     };
+
+    if (!historyLoaded) {
+        return (
+            <div className="flex items-center justify-center h-screen">
+                <div className="text-cyber-cyan text-xl animate-pulse">Loading chat...</div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen p-8">

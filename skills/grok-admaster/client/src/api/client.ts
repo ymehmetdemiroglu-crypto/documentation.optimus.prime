@@ -110,60 +110,13 @@ export const campaignApi = {
 
 export const chatApi = {
     sendMessage: async (message: string): Promise<ChatResponse> => {
-        // Get seller_id for saving messages
-        const { data: seller } = await supabase
-            .from('sellers')
-            .select('id')
-            .single();
+        // Call Edge Function - it handles saving messages to DB
+        const { data, error } = await supabase.functions.invoke('chat', {
+            body: { message },
+        });
 
-        if (seller) {
-            // Save user message
-            await supabase.from('chat_messages').insert({
-                sender: 'user',
-                content: message,
-                seller_id: seller.id,
-            });
-        }
-
-        // Try edge function (will fail gracefully if not deployed)
-        try {
-            const { data, error } = await supabase.functions.invoke('chat', {
-                body: { message },
-            });
-            if (error) throw error;
-
-            // Save assistant response
-            if (seller) {
-                await supabase.from('chat_messages').insert({
-                    sender: 'grok',
-                    content: (data as ChatResponse).response,
-                    seller_id: seller.id,
-                });
-            }
-
-            return data as ChatResponse;
-        } catch {
-            // Fallback placeholder response
-            const fallback: ChatResponse = {
-                response: "I'm Grok, your AI advertising assistant. The AI engine is being configured. Your message has been saved and I'll be fully operational soon! In the meantime, check out your campaign metrics in the War Room.",
-                timestamp: new Date().toISOString(),
-                suggestions: [
-                    'View campaign performance',
-                    'Check ACOS trends',
-                    'Optimize budget allocation',
-                ],
-            };
-
-            if (seller) {
-                await supabase.from('chat_messages').insert({
-                    sender: 'grok',
-                    content: fallback.response,
-                    seller_id: seller.id,
-                });
-            }
-
-            return fallback;
-        }
+        if (error) throw error;
+        return data as ChatResponse;
     },
 };
 

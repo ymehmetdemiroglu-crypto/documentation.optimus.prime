@@ -223,4 +223,11 @@ function MetricCard({
     );
 }
 
-func
+function StatRow({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="flex justify-between items-center py-2 border-b border-gray-800">
+            <span className="text-gray-400">{label}</span>
+            <span className="text-gray-100 font-semibold">{value}</span>
+        </div>
+    );
+}
